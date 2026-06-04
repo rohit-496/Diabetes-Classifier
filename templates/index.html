@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metabolic Health & Diabetes Risk Predictor</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header animate-fade-in">
+            <div class="header-logo">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pulse-icon">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+                <h1>Diabetes Risk<span> Predictor </span></h1>
+            </div>
+            <p class="header-subtitle">Analyze physiological markers to predict diabetes susceptibility using machine
+                learning</p>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Panel: Input Form -->
+            <section class="card input-card animate-slide-in-left">
+                <div class="card-header">
+                    <h2>Physiological Profiles</h2>
+                    <p>Provide metabolic and demographic indicators below.</p>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="presets-section">
+                    <span class="preset-label">Quick Test Profiles:</span>
+                    <div class="preset-buttons">
+                        <button type="button" class="btn btn-preset btn-preset-low" id="preset-low"
+                            title="Load sample values representing low risk">
+                            🟢 Low Risk Sample
+                        </button>
+                        <button type="button" class="btn btn-preset btn-preset-high" id="preset-high"
+                            title="Load sample values representing high risk">
+                            🔴 High Risk Sample
+                        </button>
+                    </div>
+                </div>
+
+                <form id="prediction-form" class="prediction-form">
+                    <div class="form-grid">
+                        {% for feature in feature_names %}
+                        {% set info = feature_info[feature] %}
+                        <div class="form-group" id="group-{{ feature }}">
+                            <div class="form-label-row">
+                                <label for="input-{{ feature }}">{{ feature }}</label>
+                                <span class="tooltip-trigger" title="{{ info.desc }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                                    </svg>
+                                </span>
+                            </div>
+
+                            <div class="input-control-row">
+                                <input type="range" id="slider-{{ feature }}" class="range-slider" min="{{ info.min }}"
+                                    max="{{ info.max }}"
+                                    step="{% if feature == 'DiabetesPedigreeFunction' %}0.001{% elif feature == 'BMI' %}0.1{% else %}1{% endif %}"
+                                    value="{{ info.default }}">
+
+                                <div class="numeric-input-wrapper">
+                                    <input type="number" name="{{ feature | lower }}" id="input-{{ feature }}"
+                                        class="numeric-input" min="{{ info.min }}" max="{{ info.max }}"
+                                        step="{% if feature == 'DiabetesPedigreeFunction' %}0.001{% elif feature == 'BMI' %}0.1{% else %}1{% endif %}"
+                                        value="{{ info.default }}" required>
+                                    {% if info.unit %}
+                                    <span class="unit-badge">{{ info.unit }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="btn-reset">
+                            Clear Fields
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="btn-submit">
+                            <span>Analyze Risk</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Right Panel: Results Dashboard -->
+            <section class="card results-card animate-slide-in-right">
+                <div class="card-header">
+                    <h2>Assessment Output</h2>
+                    <p>Risk calculation and machine learning classification results.</p>
+                </div>
+
+                <div class="results-display-container">
+                    <!-- State 1: Placeholder/Empty State -->
+                    <div id="results-state-idle" class="results-state state-active">
+                        <div class="idle-graphic">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                                </path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                        </div>
+                        <h3>Awaiting Input</h3>
+                        <p>Fill out the physiological parameters on the left or select a Quick Profile preset, then
+                            click <strong>Analyze Risk</strong> to run predictions.</p>
+                    </div>
+
+                    <!-- State 2: Loading State -->
+                    <div id="results-state-loading" class="results-state">
+                        <div class="spinner-container">
+                            <div class="double-bounce1"></div>
+                            <div class="double-bounce2"></div>
+                        </div>
+                        <h3>Evaluating Risk Profile</h3>
+                        <p>Running inputs against the Logistic Regression classifier...</p>
+                    </div>
+
+                    <!-- State 3: Prediction Result State -->
+                    <div id="results-state-finished" class="results-state">
+                        <div class="risk-badge-container">
+                            <div class="risk-badge" id="risk-badge-element">
+                                <span class="risk-badge-label">Predicted State</span>
+                                <h3 class="risk-badge-value" id="risk-value-text">High Risk</h3>
+                            </div>
+                        </div>
+
+                        <!-- Probability Ring/Gauge -->
+                        <div class="probability-section">
+                            <div class="probability-stats">
+                                <div class="prob-header">
+                                    <span class="prob-label">Diabetes Risk Probability</span>
+                                    <span class="prob-percent" id="risk-probability-text">72.4%</span>
+                                </div>
+                                <div class="progress-bar-bg">
+                                    <div class="progress-bar-fill" id="risk-probability-bar"></div>
+                                </div>
+                            </div>
+
+                            <div class="probability-details">
+                                <div class="prob-stat-card">
+                                    <span class="stat-num text-success" id="prob-no-diabetes-text">27.6%</span>
+                                    <span class="stat-label">No Diabetes</span>
+                                </div>
+                                <div class="prob-stat-card">
+                                    <span class="stat-num text-danger" id="prob-diabetes-text">72.4%</span>
+                                    <span class="stat-label">Diabetes Risk</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Preventative Advice Accordion/Box -->
+                        <div class="advice-section">
+                            <h4>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path
+                                        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z">
+                                    </path>
+                                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                                </svg>
+                                Personalized Physiological Insights
+                            </h4>
+                            <ul id="advice-list" class="advice-list">
+                                <!-- Populated dynamically by JS -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer animate-fade-in">
+            <p><strong>Disclaimer:</strong> This application is a machine learning demonstrator based on the Pima
+                Indians Diabetes Dataset. It is intended for educational purposes only and does NOT constitute
+                professional clinical diagnostics or medical advice.</p>
+            <p>&copy; 2026 MetabolicRisk AI &bull; Powered by FastAPI & Scikit-Learn</p>
+        </footer>
+    </div>
+
+    <!-- Script Entrypoint -->
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
